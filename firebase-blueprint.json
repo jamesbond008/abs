@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User account information and fitness settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "age": { "type": "number" },
+        "gender": { "type": "string" },
+        "startingWeight": { "type": "number" },
+        "startingBodyFat": { "type": "number" },
+        "targetBodyFat": { "type": "number" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "PhysicalStats": {
+      "title": "Physical Stats",
+      "description": "Biometric data measurements.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "weight": { "type": "number" },
+        "bodyFat": { "type": "number" },
+        "waistCircumference": { "type": "number" },
+        "photos": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "date", "weight"]
+    },
+    "DailyStatus": {
+      "title": "Daily Status",
+      "description": "Subjective daily reporting on recovery and readiness.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "sleepQuality": { "type": "string", "enum": ["good", "average", "poor"] },
+        "energyLevel": { "type": "number" },
+        "stressLevel": { "type": "number" },
+        "mood": { "type": "string" },
+        "aiNote": { "type": "string" }
+      },
+      "required": ["id", "date", "sleepQuality", "energyLevel"]
+    },
+    "TrainingSession": {
+      "title": "Training Session",
+      "description": "Records of a specific workout.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["strength", "cardio", "abs", "recovery"] },
+        "exercises": { "type": "array" },
+        "status": { "type": "string", "enum": ["planned", "completed", "skipped"] },
+        "feedback": { "type": "string" }
+      },
+      "required": ["id", "date", "status"]
+    },
+    "WeeklyPlan": {
+      "title": "Weekly Plan",
+      "description": "AI-generated training schedule for a week.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "sessions": { "type": "array" },
+        "goal": { "type": "string" },
+        "aiReasoning": { "type": "string" }
+      },
+      "required": ["id", "startDate", "endDate"]
+    },
+    "Milestone": {
+      "title": "Milestone",
+      "description": "Achievements and progress markers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "achievedDate": { "type": "string", "format": "date-time" },
+        "condition": { "type": "string" }
+      },
+      "required": ["id", "title"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    },
+    "/users/{userId}/stats/{statId}": {
+      "schema": "PhysicalStats",
+      "description": "Historical physical measurements."
+    },
+    "/users/{userId}/dailyStatus/{statusId}": {
+      "schema": "DailyStatus",
+      "description": "Daily recovery and mood tracking."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": "TrainingSession",
+      "description": "Individual training sessions."
+    },
+    "/users/{userId}/weeklyPlans/{planId}": {
+      "schema": "WeeklyPlan",
+      "description": "Weekly generated training plans."
+    },
+    "/users/{userId}/milestones/{milestoneId}": {
+      "schema": "Milestone",
+      "description": "Progress milestones."
+    }
+  }
+}

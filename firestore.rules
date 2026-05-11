@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerified() {
+      // In this environment, we might not always have verified email for dev, 
+      // but for production rules we should check.
+      return request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) 
+        && data.uid == request.auth.uid 
+        && data.email is string 
+        && data.role in ['user', 'admin']
+        && (data.get('age', 0) is number)
+        && (data.get('startingWeight', 0) is number);
+    }
+
+    function isValidPhysicalStats(data) {
+      return data.keys().hasAll(['id', 'date', 'weight'])
+        && data.id is string
+        && data.weight is number
+        && data.weight > 0;
+    }
+
+    function isValidDailyStatus(data) {
+      return data.keys().hasAll(['id', 'date', 'sleepQuality', 'energyLevel', 'stressLevel'])
+        && data.sleepQuality in ['good', 'average', 'poor']
+        && data.energyLevel is number && data.energyLevel >= 1 && data.energyLevel <= 10
+        && data.stressLevel is number && data.stressLevel >= 1 && data.stressLevel <= 10;
+    }
+
+    function isValidTrainingSession(data) {
+      return data.keys().hasAll(['id', 'date', 'status'])
+        && data.status in ['planned', 'completed', 'skipped'];
+    }
+
+    // --- Collection Matches ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) 
+        && isValidUserProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'age', 'gender', 'startingWeight', 'startingBodyFat', 'targetBodyFat']);
+      
+      match /stats/{statId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(statId);
+        allow create: if isOwner(userId) && isValidPhysicalStats(request.resource.data);
+        allow update: if isOwner(userId) && isValidPhysicalStats(request.resource.data) 
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['weight', 'bodyFat', 'waistCircumference', 'photos']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /dailyStatus/{statusId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(statusId);
+        allow create: if isOwner(userId) && isValidDailyStatus(request.resource.data);
+        allow update: if isOwner(userId) && isValidDailyStatus(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sleepQuality', 'energyLevel', 'stressLevel', 'mood', 'aiNote']);
+      }
+
+      match /sessions/{sessionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow create: if isOwner(userId) && isValidTrainingSession(request.resource.data);
+        allow update: if isOwner(userId) && isValidTrainingSession(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'feedback', 'exercises', 'title', 'type']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /weeklyPlans/{planId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /milestones/{milestoneId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(milestoneId);
+        allow create: if isOwner(userId);
+        allow update: if isOwner(userId);
+      }
+    }
+  }
+}
